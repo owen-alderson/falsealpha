@@ -63,3 +63,59 @@ A finalist survives only if it passes all of:
 PBO (probability of backtest overfitting: how often the in-sample best finalist lands in the
 bottom half out of sample) and Hansen's SPA test are reported but don't decide anything.
 `unseal` scores the survivors and their equal-risk combination on the holdout once.
+
+## Key decisions
+
+**1. The gate counts every formula as a trial; the effective count is only reported.**
+The Deflated Sharpe needs *N*, the number of strategies tried; I use every distinct formula in the
+ledger, not just the finalists. Near-copies aren't independent tries, so 0.2.0 added trial clusters:
+a formula joins the first cluster whose leader's train returns it matches with |corr| > 0.7, or
+starts a new one. I chose not to gate on the cluster count, because it is an estimate that depends
+on the 0.7 threshold and, being first-match, on the order formulas are scored. Counting every
+formula can only overstate *N*, so the gate errs towards "no". The reported figures show the cost:
+on crypto, 7,376 formulas are about 1,197 independent bets, the luck bar drops from +1.88 to +1.64
+a year, and the best formula's Deflated Sharpe rises from 0.64 to 0.80. Still a fail.
+
+One deliberate deviation from the paper: it sets the luck bar from the variance of Sharpe ratios
+*across* trials. When the search finds something real, dozens of variants of it inflate that
+variance and the test punishes the discovery (on planted data it rejected a true Sharpe of 9).
+I use the variance expected with no skill, 1/(T-1) for T days, and still store the paper's version.
+
+**2. White's Reality Check is the gate, not Hansen's SPA.** SPA was the gate at first. It is
+designed to be the more powerful test, because hopeless strategies don't dilute it. But a test's
+*size* (how often it cries "found something" on pure noise) should match its stated 5%, and when I
+measured it (`scripts/snoop_size.py`, 1,000 null simulations per setting, about 500 validation days
+and 50 finalists), SPA rejected 8-9% of the time. The Reality Check held 4.5-6%. I gave up some
+power for a gate whose false-alarm rate is what it claims. SPA is still computed and reported.
+
+**3. Exact two-pass moments, even where a shortcut is faster.** `ts_std`, `ts_zscore`, `ts_corr`
+and `ts_cov` compute each window's mean, then the squared deviations from it. Running updates (sums
+of squares, even rolling Welford) lose relative precision when a quiet window follows a volatile
+history at a high price level; the test suite checks a random walk at a price level of 5,000,000.
+While working on 0.2.0 I also tried taking the window means from the rolling sums the engine keeps.
+It was only about 5% faster, and it turned the exact 0 of a constant window's `ts_cov` into noise
+around 1e-20. That matters because results get ranked across assets (by `rank`, and by the
+backtest, which weights by rank): assets that should tie get an arbitrary order instead. I dropped
+it and kept its regression test.
+
+**4. Profile before optimising: no faster `rank`.** A radix-sort `rank` looked like the obvious
+speed-up, since `rank` dominates the single-thread benchmark. Profiling the search showed otherwise:
+at about 100 universe members a day, the time goes to the window operators and to allocating a new
+panel per operator. I kept two smaller wins that change no output: `ts_argmax`/`ts_argmin` sweep
+whole rows (54 -> 42 ms on the crypto panel at a 40-day window), and the backtest reuses the weight
+ranks for the information coefficient, saving one sort per day. The acceptance check was that the
+crypto ledger came out byte-for-byte identical to the published run.
+
+**5. The holdout is sealed in code, not by convention.** The search and the firewall never receive
+the holdout days: `mine` truncates the panel first. `unseal` opens it once; a second look needs
+`--force`, and every look is logged in `holdout.json` and shown in the report. The panel's SHA-256
+fingerprint is checked on unseal, and mining into an existing run directory is refused (a re-run is
+another trial). The alternative, a date split I promise not to peek at, is exactly the leak the
+project is about. The crypto holdout (May 2025 to September 2026) is still unopened.
+
+**6. Delisted assets stay in.** Testing only on coins that still trade today flatters any strategy
+(survivorship bias: the failures have quietly left the data). Binance's public dump keeps delisted
+pairs, so the universe is rebuilt each day from what was tradable then, and a member with no
+next-day return earns 0, as if sold at its last price. Reused tickers are split by the 7-day gap
+rule (LUNAUSDT comes back 18 days after the May 2022 collapse as a different coin). For US equities
+I ruled out yfinance for the same reason: no delisted tickers, and the wrong company for reused ones.
