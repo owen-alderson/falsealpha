@@ -81,6 +81,8 @@ So the honest result of this run is **no tradable alpha**, and the holdout (May 
 
 **One deliberate deviation from the DSR paper.** The paper sets the luck bar from the variance of Sharpe ratios *across* trials. In a search that finds something real, dozens of variants of that signal inflate that variance and the test ends up punishing the discovery (on the planted data it rejects a true signal with a Sharpe of 9). falsealpha uses the null variance, 1/(T−1): the expected best of *N* strategies with no skill. Counting every distinct formula as a trial overstates the number of independent trials, so the bar is conservative; the run reports how much by also deflating against the trial clusters (`n_effective`, `dsr_effective`, the "DSR vs clusters" column in the report), and the gate keeps the conservative count. The paper's version is still computed and stored (`sr0_train_paper`).
 
+Design decisions, rejected alternatives and known gaps: [`docs/DESIGN.md`](docs/DESIGN.md).
+
 ## Quick start
 
 ```bash
