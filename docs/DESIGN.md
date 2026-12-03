@@ -119,3 +119,42 @@ pairs, so the universe is rebuilt each day from what was tradable then, and a me
 next-day return earns 0, as if sold at its last price. Reused tickers are split by the 7-day gap
 rule (LUNAUSDT comes back 18 days after the May 2022 collapse as a different coin). For US equities
 I ruled out yfinance for the same reason: no delisted tickers, and the wrong company for reused ones.
+
+## Limitations
+
+- **Crypto only so far.** US equities are planned (point-in-time S&P 500 membership plus Tiingo,
+  which carries delisted tickers) but not built.
+- **One real run, price and volume only.** Zero survivors means no edge for daily, delay-1,
+  price/volume formulas at 10 bps on this universe, not that crypto has none. Each new search on
+  the same panel is another trial, and the holdout is the last clean test.
+- **Simple costs.** Daily bars, a flat cost per unit of turnover, no market impact or borrow
+  costs. A delisted asset is assumed sold at its last close; real exits can be worse.
+- **The seal is an honour system** with an audit trail (look log, panel fingerprint), not cryptography.
+- **`falsealpha eval` looks aren't counted.** Hand-testing ideas on validation is a search the
+  firewall can't see. Trial clusters, as noted above, are only an estimate.
+- **Reproducible per platform only.** A seed gives the same run at any thread count, but C++
+  standard libraries draw random numbers differently, so results can differ across platforms.
+
+## What I'd do differently, and next
+
+- **Smaller commits and a decision log from day one.** Most of the code landed in a few large
+  commits written with AI coding agents. The reasoning ended up in PR descriptions and my own notes,
+  and this file was written afterwards. An independent review before 0.1.0 found five bugs (among
+  them an off-by-one in the gap rule and `ts_delay`/`ts_delta` not checking the whole window);
+  smaller commits would have made them easier to trace to a change.
+- **Measure a test's size before choosing it.** I picked SPA as the gate first and measured later.
+- **Next:** cut per-operator allocation (where profiling says the time goes); count `eval` looks
+  in the ledger; US equities; and a search I commit to in advance (for example same-day trading, or
+  funding-rate, open-interest and basis inputs) before the crypto holdout is opened.
+
+## Testing
+
+- **28 Catch2 test cases** (`cpp/tests/`), run in CI under AddressSanitizer and UBSan on Ubuntu
+  and macOS: parser round-trip and canonical form, a look-ahead property test (perturb every input
+  after day *k*; no output up to *k* may move), the precision traps above, the paper's worked
+  Deflated Sharpe example (0.9004), size and power of the snooping tests, planted-alpha recovery.
+- **98 pytest tests** (`tests/`; 97 pass, 1 skips a window below an operator's minimum), on Python
+  3.10 and 3.13. 78 compare operators with an independent loop-per-window numpy reference to 1e-9;
+  the rest cover the firewall end to end (planted alpha survives, noise doesn't, the holdout opens
+  once), the Binance loader, the CLI and the benchmark.
+- Slower checks live in `scripts/`: `noise_calibration.py` (30 noise panels), `snoop_size.py`.
