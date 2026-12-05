@@ -104,7 +104,7 @@ def _print_verdict(v: dict, ppy: float) -> None:
 
 def cmd_unseal(a: argparse.Namespace) -> None:
     look = run.unseal(a.run, force=a.force)
-    ppy = json.loads((Path(a.run) / "config.json").read_text())["periods_per_year"]
+    ppy = json.loads((Path(a.run) / "config.json").read_text(encoding="utf-8"))["periods_per_year"]
     if not look["survivors"]:
         print("no survivors: nothing to test on the holdout (the look is still logged)")
     for s in look["strategies"]:

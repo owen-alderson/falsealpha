@@ -13,12 +13,12 @@ import numpy as np
 
 
 def _load(run_dir: Path) -> dict:
-    config = json.loads((run_dir / "config.json").read_text())
-    verdict = json.loads((run_dir / "finalists.json").read_text())
+    config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
+    verdict = json.loads((run_dir / "finalists.json").read_text(encoding="utf-8"))
     nets = np.load(run_dir / "nets.npy")
     hold_path = run_dir / "holdout.json"
-    holdout = json.loads(hold_path.read_text()) if hold_path.exists() else {"looks": []}
-    with gzip.open(run_dir / "ledger.csv.gz", "rt") as f:
+    holdout = json.loads(hold_path.read_text(encoding="utf-8")) if hold_path.exists() else {"looks": []}
+    with gzip.open(run_dir / "ledger.csv.gz", "rt", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     return {"config": config, "verdict": verdict, "nets": nets, "holdout": holdout, "ledger": rows}
 
@@ -168,7 +168,7 @@ def build(run_dir: str | Path) -> str:
 
 def write(run_dir: str | Path) -> Path:
     out = Path(run_dir) / "report.html"
-    out.write_text(build(run_dir))
+    out.write_text(build(run_dir), encoding="utf-8")
     return out
 
 
