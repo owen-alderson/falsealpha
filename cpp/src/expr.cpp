@@ -75,6 +75,15 @@ Node make(Op op, Kids&&... kids) {
 struct Parser {
     const std::string& s;
     std::size_t i = 0;
+    std::size_t nodes = 0;
+    int nesting = 0;
+
+    // Limits keep a pathological formula from overflowing the stack here or in the
+    // recursive printer, evaluator and destructor.
+    Node count(Node n) {
+        if (++nodes > kMaxFormulaNodes) fail("formula has more than " + std::to_string(kMaxFormulaNodes) + " nodes");
+        return n;
+    }
 
     [[noreturn]] void fail(const std::string& msg) const {
         throw std::invalid_argument("parse error at " + std::to_string(i) + ": " + msg + " in '" + s + "'");
@@ -94,24 +103,26 @@ struct Parser {
     Node expr() {
         Node lhs = term();
         for (;;) {
-            if (eat('+')) lhs = make(Op::Add, std::move(lhs), term());
-            else if (eat('-')) lhs = make(Op::Sub, std::move(lhs), term());
+            if (eat('+')) lhs = count(make(Op::Add, std::move(lhs), term()));
+            else if (eat('-')) lhs = count(make(Op::Sub, std::move(lhs), term()));
             else return lhs;
         }
     }
     Node term() {
         Node lhs = unary();
         for (;;) {
-            if (eat('*')) lhs = make(Op::Mul, std::move(lhs), unary());
-            else if (eat('/')) lhs = make(Op::Div, std::move(lhs), unary());
+            if (eat('*')) lhs = count(make(Op::Mul, std::move(lhs), unary()));
+            else if (eat('/')) lhs = count(make(Op::Div, std::move(lhs), unary()));
             else return lhs;
         }
     }
-    Node unary() {
+    Node unary() {  // every nested bracket, call and minus passes through here
+        if (++nesting > kMaxNesting) fail("formula is nested more than " + std::to_string(kMaxNesting) + " deep");
+        struct Leave { int& depth; ~Leave() { --depth; } } leave{nesting};
         if (eat('-')) {
             Node x = unary();
             if (x.op == Op::Const) { x.value = -x.value; return x; }
-            return make(Op::Neg, std::move(x));
+            return count(make(Op::Neg, std::move(x)));
         }
         return primary();
     }
@@ -128,13 +139,13 @@ struct Parser {
         if (i >= s.size()) fail("unexpected end");
         if (eat('(')) { Node x = expr(); expect(')'); return x; }
         if (std::isdigit(static_cast<unsigned char>(s[i])) || s[i] == '.') {
-            Node n; n.op = Op::Const; n.value = number(); return n;
+            Node n; n.op = Op::Const; n.value = number(); return count(std::move(n));
         }
         std::size_t start = i;
         while (i < s.size() && (std::isalnum(static_cast<unsigned char>(s[i])) || s[i] == '_')) ++i;
         if (start == i) fail("unexpected character");
         std::string name = s.substr(start, i - start);
-        if (!eat('(')) { Node n; n.op = Op::Field; n.field = name; return n; }
+        if (!eat('(')) { Node n; n.op = Op::Field; n.field = name; return count(std::move(n)); }
 
         const OpInfo* op = nullptr;
         for (const auto& o : op_table())
@@ -153,7 +164,7 @@ struct Parser {
             n.window = static_cast<int>(w);
         }
         expect(')');
-        return n;
+        return count(std::move(n));
     }
 };
 

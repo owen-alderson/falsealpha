@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -28,6 +29,8 @@ struct OpInfo {
 };
 
 inline constexpr int kMaxWindow = 10000;  // largest window the parser accepts
+inline constexpr int kMaxNesting = 1000;  // deepest bracket/function/minus nesting the parser accepts
+inline constexpr std::size_t kMaxFormulaNodes = 10000;  // most nodes in a parsed formula
 
 const std::vector<OpInfo>& op_table();
 const OpInfo& info(Op op);
