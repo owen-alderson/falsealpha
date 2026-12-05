@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <stdexcept>
+#include <utility>
 
 namespace fa {
 
@@ -61,11 +62,13 @@ std::size_t Node::depth() const {
 
 namespace {
 
-Node make(Op op, std::vector<Node> kids, int window = 0) {
+// Children are moved in: a braced list would deep-copy them, which made long formulas quadratic.
+template <class... Kids>
+Node make(Op op, Kids&&... kids) {
     Node n;
     n.op = op;
-    n.kids = std::move(kids);
-    n.window = window;
+    n.kids.reserve(sizeof...(kids));
+    (n.kids.push_back(std::forward<Kids>(kids)), ...);
     return n;
 }
 
@@ -91,16 +94,16 @@ struct Parser {
     Node expr() {
         Node lhs = term();
         for (;;) {
-            if (eat('+')) lhs = make(Op::Add, {std::move(lhs), term()});
-            else if (eat('-')) lhs = make(Op::Sub, {std::move(lhs), term()});
+            if (eat('+')) lhs = make(Op::Add, std::move(lhs), term());
+            else if (eat('-')) lhs = make(Op::Sub, std::move(lhs), term());
             else return lhs;
         }
     }
     Node term() {
         Node lhs = unary();
         for (;;) {
-            if (eat('*')) lhs = make(Op::Mul, {std::move(lhs), unary()});
-            else if (eat('/')) lhs = make(Op::Div, {std::move(lhs), unary()});
+            if (eat('*')) lhs = make(Op::Mul, std::move(lhs), unary());
+            else if (eat('/')) lhs = make(Op::Div, std::move(lhs), unary());
             else return lhs;
         }
     }
@@ -108,7 +111,7 @@ struct Parser {
         if (eat('-')) {
             Node x = unary();
             if (x.op == Op::Const) { x.value = -x.value; return x; }
-            return make(Op::Neg, {std::move(x)});
+            return make(Op::Neg, std::move(x));
         }
         return primary();
     }
