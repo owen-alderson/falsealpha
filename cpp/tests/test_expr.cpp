@@ -47,6 +47,26 @@ TEST_CASE("bad formulas are rejected") {
         REQUIRE_THROWS_AS(parse(s), std::invalid_argument);
 }
 
+TEST_CASE("huge formulas are rejected instead of overflowing the stack") {
+    const std::size_t n = 100000;
+    auto repeat = [](const std::string& part, std::size_t times) {
+        std::string out;
+        for (std::size_t i = 0; i < times; ++i) out += part;
+        return out;
+    };
+    for (const std::string& s : {repeat("(", n) + "close" + repeat(")", n), repeat("-", n) + "close",
+                                 repeat("rank(", n) + "close" + repeat(")", n), "close" + repeat(" + close", n)})
+        REQUIRE_THROWS_AS(parse(s), std::invalid_argument);
+}
+
+TEST_CASE("long formulas within the limits still parse") {
+    std::string nested = "close", chain = "close";
+    for (int i = 0; i < 500; ++i) nested = "(" + nested + ")";
+    for (int i = 0; i < 2000; ++i) chain += " + close";
+    REQUIRE(parse(nested).size() == 1);
+    REQUIRE(parse(chain).size() == 4001);
+}
+
 TEST_CASE("constants print exactly, so distinct formulas never share a ledger key") {
     REQUIRE(to_string(parse("close * 1.00000000001")) != to_string(parse("close * 1.00000000002")));
     REQUIRE(to_string(parse("close * 0.1")) == "(0.1 * close)");
