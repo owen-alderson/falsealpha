@@ -188,7 +188,7 @@ The honest reading: on operators pandas implements in C (`rank`, rolling mean/st
 - Daily bars only; costs are a flat charge per unit of turnover, with no market impact or borrow costs.
 - A delisted asset is assumed sold at its last close. Real exits can be worse.
 - The holdout seal is an honour system with an audit trail (the look log and a fingerprint of the panel file), not cryptography.
-- Counting distinct formulas as trials is conservative; clustering trials into independent groups would give a sharper luck bar.
+- Counting distinct formulas as trials is conservative. Each run also reports the luck bar against trial clusters (groups of formulas whose returns move together), but the gate keeps the conservative count.
 - `falsealpha eval` shows validation results for any formula you type, and those looks are not counted. Hand-testing ideas on validation is a search the firewall cannot see; keep it to train, or count it yourself.
 
 ## Development
