@@ -86,7 +86,9 @@ struct Parser {
     }
 
     [[noreturn]] void fail(const std::string& msg) const {
-        const std::string shown = s.size() <= 200 ? s : s.substr(0, 200) + "...";
+        std::size_t cut = std::min<std::size_t>(s.size(), 200);
+        while (cut < s.size() && cut > 0 && (static_cast<unsigned char>(s[cut]) & 0xC0) == 0x80) --cut;  // whole UTF-8 characters
+        const std::string shown = cut == s.size() ? s : s.substr(0, cut) + "...";
         throw std::invalid_argument("parse error at " + std::to_string(i) + ": " + msg + " in '" + shown + "'");
     }
     void skip() {
