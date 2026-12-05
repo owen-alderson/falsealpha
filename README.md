@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/owen-alderson/falsealpha/actions/workflows/ci.yml/badge.svg)](https://github.com/owen-alderson/falsealpha/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/falsealpha.svg)](https://pypi.org/project/falsealpha/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/owen-alderson/falsealpha/blob/main/LICENSE)
 
 **A C++ engine that searches thousands of formulaic trading signals, then tells you which of its own discoveries are fake.**
 
-![falsealpha mining six years of Binance data](docs/demo.gif)
+![falsealpha mining six years of Binance data](https://raw.githubusercontent.com/owen-alderson/falsealpha/main/docs/demo.gif)
 
 Search hard enough and you will always find a backtest that looks good. falsealpha does the search fast in C++20, records every formula it tried, and keeps a result only if it beats the luck it took to find it.
 
@@ -31,7 +31,7 @@ $ falsealpha unseal runs/planted
 combined: holdout Sharpe +4.08 /yr, P(true Sharpe > 0) 1.00, 498 days
 ```
 
-Across 30 independent noise panels (1,500 days × 60 assets, population 200 × 6 generations; [`scripts/noise_calibration.py`](scripts/noise_calibration.py)), the firewall let through **0** formulas. The Reality Check gate never opened (0 of 30); the Deflated Sharpe alone would also have caught everything, even counting only the trial clusters as independent bets (0 of 30 runs had a finalist reach a train DSR of 0.95 either way). Mean PBO was 0.49, a coin flip, which is what overfitting to noise looks like.
+Across 30 independent noise panels (1,500 days × 60 assets, population 200 × 6 generations; [`scripts/noise_calibration.py`](https://github.com/owen-alderson/falsealpha/blob/main/scripts/noise_calibration.py)), the firewall let through **0** formulas. The Reality Check gate never opened (0 of 30); the Deflated Sharpe alone would also have caught everything, even counting only the trial clusters as independent bets (0 of 30 runs had a finalist reach a train DSR of 0.95 either way). Mean PBO was 0.49, a coin flip, which is what overfitting to noise looks like.
 
 ## On real data: six years of crypto
 
@@ -54,7 +54,7 @@ The best formula the search found earns a Sharpe of +2.06 a year over four years
 
 So the honest result of this run is **no tradable alpha**, and the holdout (May 2025 to September 2026) stays sealed for a better search. That is the tool working: it is built to say "no" when the evidence is not there.
 
-![Run report](docs/report.png)
+![Run report](https://raw.githubusercontent.com/owen-alderson/falsealpha/main/docs/report.png)
 
 
 ## How it works
@@ -75,13 +75,13 @@ So the honest result of this run is **no tradable alpha**, and the holdout (May 
 3. **Firewall.** A finalist survives only if it passes all of:
    - **Train Deflated Sharpe ≥ 0.95** ([Bailey & López de Prado 2014](https://papers.ssrn.com/abstract=2460551)): the train Sharpe must beat the expected maximum of *N* unskilled strategies, where *N* is the whole ledger.
    - **Validation Sharpe > 0 with Deflated Sharpe ≥ 0.95**, deflated for the number of finalists scored on the unseen validation days.
-   - **White's Reality Check, p < 0.05** ([White 2000](https://doi.org/10.1111/1468-0262.00152)), a global gate on validation returns: is the best finalist better than flat once you allow for having looked at all of them? Stationary bootstrap (mean block 10, 1,000 draws). Hansen's SPA test ([Hansen 2005](https://doi.org/10.1198/073500105000000063)), the studentised version with consistent recentring, is reported alongside but is not the gate: at this sample size its measured size is 8–9% at a nominal 5%, while the Reality Check holds 4.5–6% ([`scripts/snoop_size.py`](scripts/snoop_size.py), 1,000 null simulations per setting).
+   - **White's Reality Check, p < 0.05** ([White 2000](https://doi.org/10.1111/1468-0262.00152)), a global gate on validation returns: is the best finalist better than flat once you allow for having looked at all of them? Stationary bootstrap (mean block 10, 2,000 draws). Hansen's SPA test ([Hansen 2005](https://doi.org/10.1198/073500105000000063)), the studentised version with consistent recentring, is reported alongside but is not the gate: at this sample size its measured size is 8–9% at a nominal 5%, while the Reality Check holds 4.5–6% ([`scripts/snoop_size.py`](https://github.com/owen-alderson/falsealpha/blob/main/scripts/snoop_size.py), 1,000 null simulations per setting).
    - **PBO** ([Bailey, Borwein, López de Prado & Zhu 2017](https://papers.ssrn.com/abstract=2326253)) is reported, computed over the finalists' train + validation returns: combinatorially symmetric cross-validation over 16 blocks (12,870 splits), the share where the in-sample best finalist lands in the bottom half out of sample.
 4. **Holdout.** The search and validation never receive the holdout days: the panel is physically truncated before they run. `falsealpha unseal` scores the survivors and their equal-risk combination on the holdout once; a second look needs `--force`, and the report shows every look.
 
 **One deliberate deviation from the DSR paper.** The paper sets the luck bar from the variance of Sharpe ratios *across* trials. In a search that finds something real, dozens of variants of that signal inflate that variance and the test ends up punishing the discovery (on the planted data it rejects a true signal with a Sharpe of 9). falsealpha uses the null variance, 1/(T−1): the expected best of *N* strategies with no skill. Counting every distinct formula as a trial overstates the number of independent trials, so the bar is conservative; the run reports how much by also deflating against the trial clusters (`n_effective`, `dsr_effective`, the "DSR vs clusters" column in the report), and the gate keeps the conservative count. The paper's version is still computed and stored (`sr0_train_paper`).
 
-Design decisions, rejected alternatives and known gaps: [`docs/DESIGN.md`](docs/DESIGN.md).
+Design decisions, rejected alternatives and known gaps: [`docs/DESIGN.md`](https://github.com/owen-alderson/falsealpha/blob/main/docs/DESIGN.md).
 
 ## Quick start
 
@@ -188,7 +188,7 @@ The honest reading: on operators pandas implements in C (`rank`, rolling mean/st
 - Daily bars only; costs are a flat charge per unit of turnover, with no market impact or borrow costs.
 - A delisted asset is assumed sold at its last close. Real exits can be worse.
 - The holdout seal is an honour system with an audit trail (the look log and a fingerprint of the panel file), not cryptography.
-- Counting distinct formulas as trials is conservative; clustering trials into independent groups would give a sharper luck bar.
+- Counting distinct formulas as trials is conservative. Each run also reports the luck bar against trial clusters (groups of formulas whose returns move together), but the gate keeps the conservative count.
 - `falsealpha eval` shows validation results for any formula you type, and those looks are not counted. Hand-testing ideas on validation is a search the firewall cannot see; keep it to train, or count it yourself.
 
 ## Development
