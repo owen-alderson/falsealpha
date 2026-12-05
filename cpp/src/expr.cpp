@@ -86,7 +86,8 @@ struct Parser {
     }
 
     [[noreturn]] void fail(const std::string& msg) const {
-        throw std::invalid_argument("parse error at " + std::to_string(i) + ": " + msg + " in '" + s + "'");
+        const std::string shown = s.size() <= 200 ? s : s.substr(0, 200) + "...";
+        throw std::invalid_argument("parse error at " + std::to_string(i) + ": " + msg + " in '" + shown + "'");
     }
     void skip() {
         while (i < s.size() && std::isspace(static_cast<unsigned char>(s[i]))) ++i;
