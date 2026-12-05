@@ -195,6 +195,9 @@ Node parse(const std::string& text) {
     Node n = p.expr();
     p.skip();
     if (p.i != text.size()) p.fail("trailing input");
+    // Canonical text brackets every operation, so this also keeps it within kMaxNesting.
+    if (n.depth() > static_cast<std::size_t>(kMaxDepth))
+        p.fail("formula is more than " + std::to_string(kMaxDepth) + " levels deep");
     return n;
 }
 
