@@ -17,6 +17,8 @@ from .panel import Panel
 
 
 def _base(T: int, N: int, rng: np.random.Generator) -> dict[str, np.ndarray]:
+    if T < 1 or N < 1:
+        raise ValueError(f"a synthetic panel needs at least 1 day and 1 asset, not {T} x {N}")
     return {"volume": np.exp(rng.normal(10, 1, (T, N)))}
 
 
