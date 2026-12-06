@@ -101,4 +101,12 @@ TEST_CASE("search rejects settings it could never satisfy (instead of spinning)"
     c.train_end = 80;
     c.windows = {5, kMaxWindow + 1};  // could be scored but never parsed back
     REQUIRE_THROWS_AS(search(d, d.fields.at("returns"), c), std::invalid_argument);
+    c = small_config();
+    c.train_end = 80;
+    c.max_depth = kMaxDepth + 1;  // likewise
+    REQUIRE_THROWS_AS(search(d, d.fields.at("returns"), c), std::invalid_argument);
+    c = small_config();
+    c.train_end = 80;
+    c.max_size = static_cast<int>(kMaxFormulaNodes) + 1;
+    REQUIRE_THROWS_AS(search(d, d.fields.at("returns"), c), std::invalid_argument);
 }

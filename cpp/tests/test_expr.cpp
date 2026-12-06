@@ -59,12 +59,18 @@ TEST_CASE("huge formulas are rejected instead of overflowing the stack") {
         REQUIRE_THROWS_AS(parse(s), std::invalid_argument);
 }
 
-TEST_CASE("long formulas within the limits still parse") {
-    std::string nested = "close", chain = "close";
-    for (int i = 0; i < 500; ++i) nested = "(" + nested + ")";
-    for (int i = 0; i < 2000; ++i) chain += " + close";
+TEST_CASE("formulas within the limits parse, and their canonical text parses back") {
+    std::string nested = "close", chain = "close", wide = "close";
+    for (int i = 0; i < 900; ++i) nested = "(" + nested + ")";
+    for (int i = 1; i < kMaxDepth; ++i) chain += " + close";  // tree depth exactly kMaxDepth
+    for (int i = 0; i < 12; ++i) wide = "(" + wide + " * " + wide + ")";  // 8,191 nodes, depth 13
     REQUIRE(parse(nested).size() == 1);
-    REQUIRE(parse(chain).size() == 4001);
+    REQUIRE(parse(wide).size() == 8191);
+    for (const std::string& f : {chain, wide}) {
+        const std::string canonical = to_string(parse(f));
+        REQUIRE(to_string(parse(canonical)) == canonical);
+    }
+    REQUIRE_THROWS_AS(parse(chain + " + close"), std::invalid_argument);  // one level too deep
 }
 
 TEST_CASE("constants print exactly, so distinct formulas never share a ledger key") {
