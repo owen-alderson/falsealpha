@@ -123,10 +123,10 @@ def mine(panel_path: str | Path, run_dir: str | Path, cfg: MineConfig, splits: S
         "elapsed_seconds": elapsed,
         "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
     }
-    (run_dir / "config.json").write_text(json.dumps(config, indent=2))
+    (run_dir / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
 
     ledger = result["ledger"]
-    with gzip.open(run_dir / "ledger.csv.gz", "wt", newline="") as f:
+    with gzip.open(run_dir / "ledger.csv.gz", "wt", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["formula", "train_sharpe", "train_mean_ic", "train_turnover", "size", "generation", "cluster"])
         for row in zip(ledger["formula"], ledger["sharpe"], ledger["mean_ic"], ledger["turnover"],
@@ -138,7 +138,7 @@ def mine(panel_path: str | Path, run_dir: str | Path, cfg: MineConfig, splits: S
         finalists.append({"formula": h["formula"], "fitness": h["fitness"], **v})
     verdict = {**verdict, "finalists": finalists}
     verdict["weights"] = firewall.combine(nets[verdict["survivors"]], val).tolist() if verdict["survivors"] else []
-    (run_dir / "finalists.json").write_text(json.dumps(_strict(verdict), indent=2, allow_nan=False))
+    (run_dir / "finalists.json").write_text(json.dumps(_strict(verdict), indent=2, allow_nan=False), encoding="utf-8")
     np.save(run_dir / "nets.npy", nets)
     np.save(run_dir / "dates.npy", full.dates)
     return verdict
@@ -147,10 +147,10 @@ def mine(panel_path: str | Path, run_dir: str | Path, cfg: MineConfig, splits: S
 def unseal(run_dir: str | Path, force: bool = False) -> dict:
     """Score the survivors (and their combination) on the holdout, once."""
     run_dir = Path(run_dir)
-    config = json.loads((run_dir / "config.json").read_text())
-    verdict = json.loads((run_dir / "finalists.json").read_text())
+    config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
+    verdict = json.loads((run_dir / "finalists.json").read_text(encoding="utf-8"))
     log_path = run_dir / "holdout.json"
-    log = json.loads(log_path.read_text()) if log_path.exists() else {"looks": []}
+    log = json.loads(log_path.read_text(encoding="utf-8")) if log_path.exists() else {"looks": []}
     if log["looks"] and not force:
         raise PermissionError("the holdout has already been opened; another look is another trial "
                               "(use --force to look again; the report will show every look)")
@@ -175,7 +175,7 @@ def unseal(run_dir: str | Path, force: bool = False) -> dict:
         look["combined"] = _holdout_stats(combo, ppy)
         look["combined_net"] = combo.tolist()
     log["looks"].append(look)
-    log_path.write_text(json.dumps(_strict(log), indent=2, allow_nan=False))
+    log_path.write_text(json.dumps(_strict(log), indent=2, allow_nan=False), encoding="utf-8")
     return look
 
 

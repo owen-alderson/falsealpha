@@ -39,7 +39,7 @@ def test_noise_has_no_survivors(tmp_path, seed):
 
 def test_holdout_is_out_of_reach_and_opens_once(planted_run):
     d, v = planted_run
-    cfg = json.loads((d / "run" / "config.json").read_text())
+    cfg = json.loads((d / "run" / "config.json").read_text(encoding="utf-8"))
     nets = np.load(d / "run" / "nets.npy")
     assert nets.shape[1] == cfg["index"]["hold_start"]  # the search never saw a holdout day
     look = run.unseal(d / "run")
@@ -47,7 +47,7 @@ def test_holdout_is_out_of_reach_and_opens_once(planted_run):
     with pytest.raises(PermissionError):
         run.unseal(d / "run")
     run.unseal(d / "run", force=True)
-    log = json.loads((d / "run" / "holdout.json").read_text())
+    log = json.loads((d / "run" / "holdout.json").read_text(encoding="utf-8"))
     assert len(log["looks"]) == 2
 
 
@@ -87,11 +87,11 @@ def test_report_survives_missing_holdout_stats(planted_run):
 
     d, _ = planted_run
     path = d / "run" / "holdout.json"
-    log = json.loads(path.read_text()) if path.exists() else {"looks": []}
+    log = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"looks": []}
     log["looks"].append({"time": "t", "survivors": ["x"], "strategies": [],
                          "combined": {"sharpe": None, "sharpe_annual": None, "psr_vs_zero": None,
                                       "total_return": 0.0, "days": 2}})
-    path.write_text(json.dumps(log))
+    path.write_text(json.dumps(log), encoding="utf-8")
     assert "–" in report.build(d / "run")
 
 
@@ -121,7 +121,7 @@ def test_trials_are_clustered_into_independent_bets(planted_run):
     from falsealpha.panel import Panel
 
     d, v = planted_run
-    with gzip.open(d / "run" / "ledger.csv.gz", "rt") as f:
+    with gzip.open(d / "run" / "ledger.csv.gz", "rt", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     ok = [r for r in rows if r["train_sharpe"] not in ("nan", "")]
     clusters = [int(r["cluster"]) for r in ok]
@@ -133,7 +133,7 @@ def test_trials_are_clustered_into_independent_bets(planted_run):
         assert f["train"]["dsr_effective"] >= f["train"]["dsr"]
 
     # Every member matches its leader (the cluster's first trial); leaders don't match each other.
-    cfg = json.loads((d / "run" / "config.json").read_text())
+    cfg = json.loads((d / "run" / "config.json").read_text(encoding="utf-8"))
     train = slice(*cfg["index"]["train"])
     panel = Panel.load(d / "p.npz").head(cfg["index"]["hold_start"])
     leader = {}
