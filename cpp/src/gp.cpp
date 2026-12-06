@@ -186,6 +186,9 @@ SearchResult search(const Data& d, const Mat& returns, const SearchConfig& c, co
     if (c.train_end <= c.train_begin || c.train_end > d.T) throw std::invalid_argument("bad train window");
     if (c.population < 2 || c.generations < 1) throw std::invalid_argument("population >= 2 and generations >= 1");
     if (c.max_size < 1 || c.max_depth < 1) throw std::invalid_argument("max_size and max_depth must be >= 1");
+    if (c.max_size > static_cast<int>(kMaxFormulaNodes) || c.max_depth > kMaxDepth)  // must parse back for unseal
+        throw std::invalid_argument("max_size and max_depth can be at most " + std::to_string(kMaxFormulaNodes) + " and " +
+                                    std::to_string(kMaxDepth));
     if (c.tournament < 1) throw std::invalid_argument("tournament must be >= 1");
     for (int w : c.windows)  // the parser's limit: every scored formula must parse back for unseal
         if (w < 1 || w > kMaxWindow) throw std::invalid_argument("windows must be in 1.." + std::to_string(kMaxWindow));
