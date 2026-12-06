@@ -1,7 +1,7 @@
 """Size of the Reality Check and SPA tests where the firewall uses them.
 
 1,000 simulations each of K zero-mean strategies (no edge at all) over T days,
-1,000 stationary-bootstrap draws with mean block 10, as in the firewall. A
+1,000 stationary-bootstrap draws with mean block 10 (the firewall uses 2,000). A
 test's size is how often it rejects at p < 0.05; it should be about 0.05.
 Usage: python scripts/snoop_size.py
 """
