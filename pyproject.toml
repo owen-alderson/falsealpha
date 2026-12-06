@@ -28,6 +28,8 @@ falsealpha = "falsealpha.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/owen-alderson/falsealpha"
+Source = "https://github.com/owen-alderson/falsealpha"
+Issues = "https://github.com/owen-alderson/falsealpha/issues"
 
 [tool.scikit-build]
 wheel.packages = ["src/falsealpha"]
