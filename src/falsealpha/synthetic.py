@@ -40,6 +40,8 @@ def planted(formula: str = "rank(ts_mean(volume, 5))", beta: float = 0.004, T: i
             seed: int = 0) -> Panel:
     if re.search(r"\b(close|returns)\b", formula):
         raise ValueError("a planted formula may only use volume: close and returns are generated from it")
+    if N < 2:
+        raise ValueError("a planted alpha ranks assets against each other, so it needs at least 2 assets")
     rng = np.random.default_rng(seed)
     fields = _base(T, N, rng)
     probe = Panel(np.datetime64("2018-01-01") + np.arange(T), [str(n) for n in range(N)],
