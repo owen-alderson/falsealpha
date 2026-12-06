@@ -56,3 +56,11 @@ def test_costs_that_would_reward_trading_are_refused(tmp_path, capsys):
                  "--generations", "1"]) == 2
     assert not (tmp_path / "run").exists()
     assert "cost_bps must be" in capsys.readouterr().err
+
+
+def test_empty_synthetic_panels_are_refused(tmp_path, capsys):
+    for days, assets in (("0", "5"), ("300", "0")):
+        out = tmp_path / f"{days}x{assets}.npz"
+        assert main(["data", "noise", "--out", str(out), "--days", days, "--assets", assets]) == 2
+        assert not out.exists()
+    assert "at least 1 day and 1 asset" in capsys.readouterr().err
