@@ -73,6 +73,16 @@ TEST_CASE("formulas within the limits parse, and their canonical text parses bac
     REQUIRE_THROWS_AS(parse(chain + " + close"), std::invalid_argument);  // one level too deep
 }
 
+TEST_CASE("a long formula in an error message is cut on a character boundary") {
+    const std::string f = "close + " + std::string(191, 'x') + "\xC3\xA9";  // the 2-byte \u00e9 straddles byte 200
+    try {
+        parse(f);
+        FAIL("expected a parse error");
+    } catch (const std::invalid_argument& e) {
+        REQUIRE(std::string(e.what()).find("\xC3...") == std::string::npos);
+    }
+}
+
 TEST_CASE("constants print exactly, so distinct formulas never share a ledger key") {
     REQUIRE(to_string(parse("close * 1.00000000001")) != to_string(parse("close * 1.00000000002")));
     REQUIRE(to_string(parse("close * 0.1")) == "(0.1 * close)");
