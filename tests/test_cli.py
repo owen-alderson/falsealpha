@@ -64,3 +64,6 @@ def test_empty_synthetic_panels_are_refused(tmp_path, capsys):
         assert main(["data", "noise", "--out", str(out), "--days", days, "--assets", assets]) == 2
         assert not out.exists()
     assert "at least 1 day and 1 asset" in capsys.readouterr().err
+    one = tmp_path / "one.npz"
+    assert main(["data", "planted", "--out", str(one), "--days", "300", "--assets", "1"]) == 2  # nothing to rank
+    assert not one.exists()
