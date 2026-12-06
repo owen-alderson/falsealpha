@@ -37,3 +37,22 @@ def test_bad_field_names_are_refused():
     with pytest.raises(ValueError, match="identifier"):
         Panel(np.datetime64("2020-01-01") + np.arange(3), ["a"],
               {"returns": np.zeros((3, 1)), "1d_ret": np.zeros((3, 1))}, np.ones((3, 1), bool))
+
+
+def test_costs_that_would_reward_trading_are_refused(tmp_path, capsys):
+    import pytest
+
+    from falsealpha import _core, synthetic
+
+    p = synthetic.noise(T=50, N=5).core()
+    signal = _core.evaluate("close", p)
+    for cost in (-1.0, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="cost_bps"):
+            _core.backtest(signal, "returns", p, cost_bps=cost)
+    panel = str(tmp_path / "p.npz")
+    assert main(["data", "noise", "--out", panel, "--days", "900", "--assets", "10"]) == 0
+    assert main(["eval", panel, "close", "--cost-bps", "-100"]) == 2
+    assert main(["mine", panel, str(tmp_path / "run"), "--cost-bps", "nan", "--population", "10",
+                 "--generations", "1"]) == 2
+    assert not (tmp_path / "run").exists()
+    assert "cost_bps must be" in capsys.readouterr().err
