@@ -1,3 +1,5 @@
+#include <cmath>
+
 #include <pybind11/functional.h>
 #include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
@@ -60,6 +62,8 @@ py::dict to_dict(const Summary& s) {
 
 ScoreConfig score_config(int delay, double cost_bps, int min_assets) {
     if (delay < 0) throw std::invalid_argument("delay must be >= 0");
+    // A negative cost pays the strategy to trade, and NaN poisons every score.
+    if (!std::isfinite(cost_bps) || cost_bps < 0) throw std::invalid_argument("cost_bps must be a finite number >= 0");
     ScoreConfig c;
     c.delay = delay; c.cost_bps = cost_bps; c.min_assets = min_assets;
     return c;
